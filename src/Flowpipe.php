@@ -208,6 +208,13 @@ final class Flowpipe
         return $this->withErrorHandler($strategy);
     }
 
+    /**
+     * Limit how many times the rest of the flow runs per key and period.
+     *
+     * Every attempt is counted, including attempts that end with an exception.
+     * Without a key generator, each distinct payload has its own counter: pass a
+     * key generator (user id, IP address, e-mail…) to limit an actor.
+     */
     public function rateLimit(string $key, int $maxAttempts = 60, int $decayMinutes = 1, ?Closure $keyGenerator = null): self
     {
         $this->steps[] = new Steps\RateLimitStep($key, $maxAttempts, $decayMinutes, $keyGenerator);

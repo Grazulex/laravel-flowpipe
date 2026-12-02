@@ -6,9 +6,40 @@ namespace Grazulex\LaravelFlowpipe\Tracer;
 
 use Grazulex\LaravelFlowpipe\Contracts\Tracer;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 final class DatabaseTracer implements Tracer
 {
+    /**
+     * Payload keys whose values are not stored, when flowpipe.tracing.redact is not set.
+     *
+     * @var array<int, string>
+     */
+    public const DEFAULT_REDACTED_KEYS = [
+        'password',
+        'password_confirmation',
+        'current_password',
+        'new_password',
+        'secret',
+        'client_secret',
+        'token',
+        'access_token',
+        'refresh_token',
+        'api_token',
+        'api_key',
+        'apikey',
+        'authorization',
+        'cookie',
+        'card_number',
+        'cvv',
+        'cvc',
+        'pin',
+        'otp',
+        'ssn',
+    ];
+
+    private const REDACTED = '[REDACTED]';
+
     private string $tableName;
 
     private string $executionId;
@@ -79,6 +110,59 @@ final class DatabaseTracer implements Tracer
             return (string) $payload;
         }
 
-        return json_encode($payload, JSON_THROW_ON_ERROR);
+        $json = json_encode($payload, JSON_THROW_ON_ERROR);
+
+        $keys = $this->redactedKeys();
+
+        if ($keys === []) {
+            return $json;
+        }
+
+        $data = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+
+        return json_encode($this->redact($data, $keys), JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function redactedKeys(): array
+    {
+        $configured = config('flowpipe.tracing.redact');
+        $keys = is_array($configured) ? $configured : self::DEFAULT_REDACTED_KEYS;
+
+        $normalized = [];
+
+        foreach ($keys as $key) {
+            if (is_string($key) && $key !== '') {
+                $normalized[mb_strtolower($key)] = true;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Replace the values of sensitive keys, at any depth.
+     *
+     * @param  array<string, true>  $keys
+     */
+    private function redact(mixed $data, array $keys): mixed
+    {
+        if ($data instanceof stdClass) {
+            foreach (get_object_vars($data) as $key => $value) {
+                $data->{$key} = isset($keys[mb_strtolower((string) $key)]) ? self::REDACTED : $this->redact($value, $keys);
+            }
+
+            return $data;
+        }
+
+        if (is_array($data)) {
+            foreach ($data as $key => $value) {
+                $data[$key] = is_string($key) && isset($keys[mb_strtolower($key)]) ? self::REDACTED : $this->redact($value, $keys);
+            }
+        }
+
+        return $data;
     }
 }

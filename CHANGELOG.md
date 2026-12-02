@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.5.0] - 2026-12-02
+
+### Security
+
+- `rateLimit()` counts every attempt atomically before running the rest of the flow, including attempts that end with an exception. See [GHSA-2qxf-497h-58f2](https://github.com/Grazulex/laravel-flowpipe/security/advisories/GHSA-2qxf-497h-58f2).
+- In a group, a step that does not call `$next` stops the group and the rest of the flow.
+- Definition names containing `..`, an absolute path or a NUL byte are rejected.
+- `StepResolver` refuses a class that is not a `FlowStep` without building it.
+
+### Added
+
+- `DatabaseTracer` redacts sensitive payload keys (`flowpipe.tracing.redact`; set it to `[]` to store raw payloads).
+
+### Fixed
+
+- Export format match no longer has an unreachable default arm.
+
 ## [v1.4.0] - 2026-10-08
 
 ### Changed

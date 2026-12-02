@@ -31,6 +31,8 @@ final class FlowDefinitionRegistry
 
     public function get(string $name): array
     {
+        $this->assertValidName($name, 'flow');
+
         $file = $this->path.'/'.$name.'.yaml';
 
         if (! file_exists($file)) {
@@ -86,6 +88,8 @@ final class FlowDefinitionRegistry
 
     public function getGroup(string $name): array
     {
+        $this->assertValidName($name, 'group');
+
         $file = $this->path.'/groups/'.$name.'.yaml';
 
         if (! file_exists($file)) {
@@ -98,5 +102,24 @@ final class FlowDefinitionRegistry
     public function getPath(): string
     {
         return $this->path;
+    }
+
+    /**
+     * Make sure a definition name stays inside the definitions directory.
+     */
+    private function assertValidName(string $name, string $kind): void
+    {
+        $segments = preg_split('#[/\\\\]#', $name) ?: [];
+
+        if (
+            $name === ''
+            || str_contains($name, "\0")
+            || str_starts_with($name, '/')
+            || str_starts_with($name, '\\')
+            || preg_match('/^[A-Za-z]:/', $name) === 1
+            || in_array('..', $segments, true)
+        ) {
+            throw new RuntimeException("Invalid {$kind} definition name [{$name}].");
+        }
     }
 }

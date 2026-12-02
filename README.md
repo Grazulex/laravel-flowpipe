@@ -126,6 +126,20 @@ steps:
 > - ✅ **Collaboration** - Les non-développeurs peuvent modifier les workflows
 > - ✅ **Validation** - Validation automatique des définitions avec `php artisan flowpipe:validate`
 
+## 🔐 Security Notes
+
+- **Flow definitions are code.** Step classes, groups and the `send` payload class named in a YAML file are
+  loaded and built by the application: keep definitions in your repository, review them like code, and never
+  load a definition (or a definition name) supplied by users. `FlowDefinitionRegistry` rejects names that
+  leave the definitions directory (`../`, absolute paths).
+- **Rate limiting.** `->rateLimit($key, $max, $minutes, $keyGenerator)` counts every attempt, including those
+  that end with an exception. Without a key generator each distinct payload has its own counter, so pass one
+  (user id, IP address, e-mail…) when you want to limit an actor, for example to slow down guessing.
+- **Tracing.** `DatabaseTracer` stores payloads in the `flowpipe_traces` table; values of common sensitive keys
+  (`password`, `token`, `card_number`…) are replaced with `[REDACTED]` (see `flowpipe.tracing.redact`).
+  `BasicTracer` and `DebugTracer` print payloads to the output: use them in the console or in tests, not in
+  HTTP requests.
+
 ## 🔧 Requirements
 
 - **PHP 8.4+**
