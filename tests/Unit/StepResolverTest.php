@@ -31,3 +31,22 @@ describe('StepResolver', function () {
         }
     });
 });
+
+final class StepResolverConstructorProbe
+{
+    public static int $built = 0;
+
+    public function __construct()
+    {
+        self::$built++;
+    }
+}
+
+it('does not build classes that do not implement FlowStep', function () {
+    StepResolverConstructorProbe::$built = 0;
+
+    expect(fn () => StepResolver::resolve('\\'.StepResolverConstructorProbe::class))
+        ->toThrow(InvalidArgumentException::class, 'must implement FlowStep');
+
+    expect(StepResolverConstructorProbe::$built)->toBe(0);
+});

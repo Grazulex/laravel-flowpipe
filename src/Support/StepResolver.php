@@ -35,6 +35,12 @@ final class StepResolver
                 throw new InvalidArgumentException("Step class [$class] does not exist and no group named [$step] found.");
             }
 
+            // Check the class before the container builds it, so that a step name
+            // cannot make it construct an arbitrary class.
+            if (! is_a($class, FlowStep::class, true)) {
+                throw new InvalidArgumentException("Resolved class [$class] must implement FlowStep.");
+            }
+
             $instance = app($class);
 
             if (! $instance instanceof FlowStep) {
