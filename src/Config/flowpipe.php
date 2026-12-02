@@ -38,6 +38,11 @@ return [
     'tracing' => [
         'enabled' => true,
         'default' => Grazulex\LaravelFlowpipe\Tracer\BasicTracer::class,
+
+        // Payload keys (at any depth, case-insensitive) whose values the
+        // DatabaseTracer replaces with "[REDACTED]" before storing a trace.
+        // Set to [] to store payloads as they are.
+        'redact' => Grazulex\LaravelFlowpipe\Tracer\DatabaseTracer::DEFAULT_REDACTED_KEYS,
     ],
 
     /*
