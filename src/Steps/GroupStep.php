@@ -26,12 +26,16 @@ final class GroupStep implements FlowStep
             throw new InvalidArgumentException("Group '{$this->groupName}' not found or is empty");
         }
 
-        $result = $payload;
+        // Chain the steps like the main flow does: a step that does not call
+        // $next stops the group and the rest of the flow.
+        $pipeline = array_reduce(
+            array_reverse($steps),
+            fn (Closure $carry, FlowStep|Closure $step): Closure => fn (mixed $data): mixed => $step instanceof Closure
+                ? $step($data, $carry)
+                : $step->handle($data, $carry),
+            $next
+        );
 
-        foreach ($steps as $step) {
-            $result = $step instanceof Closure ? $step($result, fn ($data) => $data) : $step->handle($result, fn ($data) => $data);
-        }
-
-        return $next($result);
+        return $pipeline($payload);
     }
 }
