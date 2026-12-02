@@ -31,20 +31,26 @@ final class RateLimitStep implements FlowStep
     {
         $rateLimitKey = $this->generateKey($payload);
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, $this->maxAttempts)) {
+        // Count the attempt before running the rest of the flow: attempts that end
+        // with an exception are counted too, and concurrent attempts cannot all
+        // pass the check before any of them is counted.
+        $attempts = RateLimiter::hit($rateLimitKey, $this->decayMinutes * 60);
+
+        if ($attempts > $this->maxAttempts) {
             $seconds = RateLimiter::availableIn($rateLimitKey);
             throw new ThrottleRequestsException(
                 "Rate limit exceeded. Try again in {$seconds} seconds."
             );
         }
 
-        $result = $next($payload);
-
-        RateLimiter::hit($rateLimitKey, $this->decayMinutes * 60);
-
-        return $result;
+        return $next($payload);
     }
 
+    /**
+     * Without a key generator, each distinct payload has its own counter: pass a
+     * key generator (user id, IP address, e-mail…) to limit an actor rather than
+     * a payload.
+     */
     private function generateKey(mixed $payload): string
     {
         if ($this->keyGenerator instanceof Closure) {
